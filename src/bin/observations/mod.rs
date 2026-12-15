@@ -63,6 +63,10 @@ fn destination(root: &Path, out: &Path) -> Result<PathBuf> {
     if inside {
         return Err("output inside installation");
     }
+    // Exports hold game text. Never write one into a checkout, where it could be committed.
+    if dir.ancestors().any(|a| a.join(".git").exists()) {
+        return Err("output inside a repository checkout");
+    }
     Ok(dir.join(out.file_name().ok_or(USAGE)?))
 }
 

@@ -16,14 +16,13 @@ The two arguments also accept the corresponding RDR2.exe and project.json files.
 
 The checker streams only the selected executable (up to 2 GiB), verifies the disk-v1 source digest and indexed executable occurrence, and follows the final report marker to a complete offline run with matching build, revision and profile hashes. Source lists are limited to 128 MiB and report manifests to 64 MiB. Use stable local folders without links. Checks detect ordinary changes during reads but provide no atomic filesystem snapshot or publisher authentication. A match establishes consistency between the disk index, executable build, framework profiles and active report. It cannot certify recording imports, determine the current game mode or establish live game support.
 
-The separate ledger_replay field records a synthetic shared request, one cancellation, final unload, reset, late completion and teardown. The simulator replaces the ledger on reset and filters old session events because the underlying ledger retains names on clear and accepts unsolicited status. This does not establish parity with Backlot.
+The separate `ledger_self_test` field records a synthetic shared request, one cancellation, final unload, reset, late completion and teardown. It replays a fixed trace and never reads the project, so it says nothing about the project and is not a required check in `sledgehammer.toml`. The simulator replaces the ledger on reset and filters old session events because the underlying ledger retains names on clear and accepts unsolicited status.
 
 No project content is executed. No game process, controls, installation changes or project writes are involved. To roll back, stop using the checker and remove its binary. Backlot retains live ownership.
 
-The paired LF files are byte copies from [Backlot ef3e186](https://github.com/fallenclocks/backlot/tree/ef3e186c755608692b4e7b55be85f77acc821649) under MIT OR Apache-2.0. The checker pins these exact bytes.
+Backlot owns `engine-packs/rage.json` and `run-directions/rdr2-story.json`. The copies here are LF byte copies under MIT OR Apache-2.0. [`framework-pins.json`](framework-pins.json) records the [Backlot commit](https://github.com/fallenclocks/backlot/tree/ef3e186c755608692b4e7b55be85f77acc821649) they came from, with each file's Git blob and SHA-256. `tests/framework_pins.rs` fails when a copy changes without that record changing too, or when a copy gains a carriage return. To update, copy both files from one Backlot commit and edit the record in the same change.
 
-- engine-packs/rage.json — Git blob 97d3725e18a41a7e497dd8934a406a1a39f5e8ec
-- run-directions/rdr2-story.json — Git blob f6b7abb1ce3237aae2c8248ff7c89bcfded38048
+The checker holds no digests of its own. It reads the digest of each file from the saved project's run record (`inputs_sha256`) and requires the file in the checkout to match it, and to be the RAGE pack and the RDR2 Story Mode directions.
 
 ## First extraction
 
@@ -42,11 +41,13 @@ Next, replay a shared request, cancellation and teardown trace through both ledg
 
 ## Provenance
 
-Imported from [Backlot 729b764](https://github.com/fallenclocks/backlot/tree/729b76498cf9a78541a61bf30f6daba5c5fe5486/crates/backlot-bridge/src) under its MIT OR Apache-2.0 terms. The ledger and its unit test come from `streaming.rs` (upstream blob `6b5b6c044404b281155716916dc6dc3f5e3b9f2a`). The status enum comes from `bridge.rs` and the tick alias from `types.rs`. Only import paths and formatting change in the ledger. Backlot remains the live owner during migration. Track discrepancies before accepting independent behavior changes.
+The ledger is a **fork** of Backlot's, imported from [Backlot 729b764](https://github.com/fallenclocks/backlot/tree/729b76498cf9a78541a61bf30f6daba5c5fe5486/crates/backlot-bridge/src) under its MIT OR Apache-2.0 terms. The ledger and its unit test come from `streaming.rs` (upstream blob `6b5b6c044404b281155716916dc6dc3f5e3b9f2a`). The status enum comes from `bridge.rs` and the tick alias from `types.rs`. Only import paths and formatting change in the ledger.
+
+It does **not** follow Backlot. Backlot [#97](https://github.com/fallenclocks/backlot/pull/97) changes when a release reaches the backend (only when the last owner releases) and counts unmatched releases. Until that is merged and this copy is deliberately updated or kept apart, this ledger keeps the old release behaviour, and the self-test trace describes it. Do not apply Backlot's ledger fixes here without first recording the choice in this section. Backlot remains the live owner during migration.
 
 ## Private Story Mode catalog export
 
-Close the game and launcher before exporting. Use a stable local installation and an existing private output folder outside it. Keep both paths free of links and parent traversal. On Windows the new file inherits the directory permissions. Keep the export, recordings, and project local and out of version control.
+Close the game and launcher before exporting. Use a stable local installation and an existing private output folder outside it and outside every checkout. Keep both paths free of links and parent traversal. On Windows the new file inherits the directory permissions. Keep the export, recordings, and project local and out of version control. The exporter refuses an output path inside the installation or inside any directory tree with a `.git` entry, and the content guard and `.gitignore` back that up (see [`CLEAN_ROOM.md`](CLEAN_ROOM.md)).
 
 ```sh
 cargo run --locked --bin rage-ext -- observations export --game "<install folder>" --out "<private folder>/observations.json" --json

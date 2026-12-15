@@ -14,4 +14,3 @@ exclude_exes = ["PlayRDR2.exe"]
 directions = "run-directions/rdr2-story.json"
 engine_pack = "engine-packs/rage.json"
 check = "project-check-v1"
-required_checks = ["ledger_replay"]

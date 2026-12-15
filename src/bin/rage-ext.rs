@@ -15,8 +15,6 @@ use std::{
 
 type Result<T> = std::result::Result<T, &'static str>;
 const USAGE: &str = "usage: rage-ext check --game PATH --project PATH [--framework DIR] [--json]";
-const PACK: &str = "c87d52a60003aa804f9da2e95cc10a9a3f6b738d4975e74108c6762e5445cabd";
-const DIRECTIONS: &str = "c906759783d0ccbf0cf3344ae79816911edae078712a03db08f990fd28e31df8";
 
 fn inspect(path: &Path) -> Result<Metadata> {
     for part in path.ancestors().filter(|p| !p.as_os_str().is_empty()) {
@@ -190,22 +188,38 @@ fn verified_report(
     {
         return Err("partial, stale or unsupported report");
     }
-    // Exact release pins also fix the schemas, title, executable and pack pairing.
-    for (key, path, expected) in [
-        ("engine_pack", "engine-packs/rage.json", PACK),
-        ("directions", "run-directions/rdr2-story.json", DIRECTIONS),
-    ] {
-        if digest(&read(&framework.join(path), 1 << 20)?) != expected
-            || run["inputs_sha256"][key] != expected
-        {
+    // The saved project records the digests of the two framework files it was run
+    // with. The files in this checkout must match those records exactly. The
+    // checker holds no digests of its own, so a Backlot update needs no rebuild.
+    let mut pins = [String::new(), String::new()];
+    for (slot, (key, path)) in pins.iter_mut().zip([
+        ("engine_pack", "engine-packs/rage.json"),
+        ("directions", "run-directions/rdr2-story.json"),
+    ]) {
+        let expected = sha(&run["inputs_sha256"][key])?;
+        let bytes = read(&framework.join(path), 1 << 20)?;
+        if digest(&bytes) != expected {
             return Err("framework profile or saved run pin mismatch");
         }
+        // Without compiled-in digests, check that the files are the right kind.
+        let doc = parse(&bytes)?;
+        let right = if key == "engine_pack" {
+            doc["schema"] == "sledgehammer.engine-pack/1" && doc["id"] == "rage"
+        } else {
+            doc["schema"] == "sledgehammer.run-directions/1"
+                && doc["game"] == json!({"title":"rdr2","exe":"RDR2.exe","pack":"rage"})
+        };
+        if !right {
+            return Err("unsupported framework profile");
+        }
+        *slot = expected.to_owned();
     }
+    let [pack, directions] = pins;
     if manifest != read(project, 4096)? || entry != read(&root.join("report.html"), 1 << 20)? {
         return Err("project or report marker changed");
     }
     Ok((
-        json!({"schema":"rage-ext.project-check/1","scope":"offline","status":"matched","title":"rdr2","build":build,"revision":rev,"report_sha256":pin,"engine_pack_sha256":PACK,"directions_sha256":DIRECTIONS,"indexed_sources":indexed}),
+        json!({"schema":"rage-ext.project-check/1","scope":"offline","status":"matched","title":"rdr2","build":build,"revision":rev,"report_sha256":pin,"engine_pack_sha256":pack,"directions_sha256":directions,"indexed_sources":indexed}),
         m,
         locator,
     ))
@@ -222,6 +236,8 @@ fn readiness(
     }
 }
 
+// A fixed synthetic trace. It does not read the project, so it only shows that
+// this build's ledger behaves as the trace expects.
 fn replay() -> Result<()> {
     let mut ledger = ResourceStreamLedger::new();
     if !ledger.request(Model, 1, Some("fixture"), 1)
@@ -315,11 +331,11 @@ fn run() -> Result<()> {
     {
         return Err("inputs changed");
     }
-    result["ledger_replay"] = json!("passed");
+    result["ledger_self_test"] = json!("passed");
     if json {
         println!("{result}")
     } else {
-        println!("Offline RDR2 Story Mode inputs matched\nBuild {build}\nRevision {}\nIndexed sources {}\nSynthetic ledger replay passed. Disk, build, framework and active report consistency only. Recording imports and live support are unverified.",result["revision"],result["indexed_sources"])
+        println!("Offline RDR2 Story Mode inputs matched\nBuild {build}\nRevision {}\nIndexed sources {}\nSynthetic ledger self-test passed (fixed trace, not a check of this project). Disk, build, framework and active report consistency only. Recording imports and live support are unverified.",result["revision"],result["indexed_sources"])
     }
     Ok(())
 }

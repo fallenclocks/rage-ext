@@ -1,1 +1,14 @@
 /target/
+# Exports and recordings hold game text and stay on the developer's PC.
+/exports/
+/private/
+/recordings/
+observations*.json
+combined.json
+project.json
+.sledgehammer-project
+.sledgehammer-local/
+*.exe
+*.dll
+*.dmp
+*.pdb

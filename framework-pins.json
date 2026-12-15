@@ -1,0 +1,18 @@
+{
+  "schema": "rage-ext.framework-pins/1",
+  "note": "Backlot owns these two files. Update the copies and this record together, from one Backlot commit.",
+  "source": "https://github.com/fallenclocks/backlot",
+  "commit": "ef3e186c755608692b4e7b55be85f77acc821649",
+  "files": [
+    {
+      "path": "engine-packs/rage.json",
+      "git_blob": "97d3725e18a41a7e497dd8934a406a1a39f5e8ec",
+      "sha256": "c87d52a60003aa804f9da2e95cc10a9a3f6b738d4975e74108c6762e5445cabd"
+    },
+    {
+      "path": "run-directions/rdr2-story.json",
+      "git_blob": "f6b7abb1ce3237aae2c8248ff7c89bcfded38048",
+      "sha256": "c906759783d0ccbf0cf3344ae79816911edae078712a03db08f990fd28e31df8"
+    }
+  ]
+}

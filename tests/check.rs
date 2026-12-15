@@ -82,7 +82,7 @@ fn offline_handoff() {
     assert!(ok.status.success(), "{:?}", ok);
     assert_eq!(
         serde_json::from_slice::<Value>(&ok.stdout).unwrap(),
-        json!({"schema":"rage-ext.project-check/1","build":build,"revision":rev,"report_sha256":digest(report.to_string().as_bytes()),"engine_pack_sha256":digest(pack),"directions_sha256":digest(directions),"ledger_replay":"passed","indexed_sources":1,"scope":"offline","status":"matched","title":"rdr2"})
+        json!({"schema":"rage-ext.project-check/1","build":build,"revision":rev,"report_sha256":digest(report.to_string().as_bytes()),"engine_pack_sha256":digest(pack),"directions_sha256":digest(directions),"ledger_self_test":"passed","indexed_sources":1,"scope":"offline","status":"matched","title":"rdr2"})
     );
     fs::write(root.join("PlayRDR2.exe"), b"fixture").unwrap();
     assert!(!check(&root.join("PlayRDR2.exe")).status.success());

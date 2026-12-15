@@ -166,3 +166,17 @@ fn preserves_catalog_spelling_and_rejects_ambiguity() {
         f.reject("ambiguous");
     }
 }
+
+#[test]
+fn refuses_output_inside_a_repository_checkout() {
+    let f = Fixture::new("repo");
+    f.put("american.txt", SAMPLE);
+    fs::create_dir_all(f.0.join("checkout/.git")).unwrap();
+    fs::create_dir_all(f.0.join("checkout/exports")).unwrap();
+    f.reject("checkout/out.json");
+    f.reject("checkout/exports/out.json");
+    // A worktree or submodule marks its root with a .git file.
+    fs::remove_dir(f.0.join("checkout/.git")).unwrap();
+    fs::write(f.0.join("checkout/.git"), "gitdir: elsewhere").unwrap();
+    f.reject("checkout/exports/out.json");
+}
