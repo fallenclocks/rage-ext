@@ -1,0 +1,16 @@
+schema = 1
+id = "rage-ext"
+name = "RAGE-EXT"
+notice = "Backlot framework metadata is available under MIT OR Apache-2.0."
+
+[[profiles]]
+id = "rdr2-story"
+title = "Red Dead Redemption 2"
+mode = "Story Mode"
+theme = "canyon"
+exe = "RDR2.exe"
+steam_folder = "Red Dead Redemption 2"
+exclude_exes = ["PlayRDR2.exe"]
+directions = "run-directions/rdr2-story.json"
+engine_pack = "engine-packs/rage.json"
+check = "project-check-v1"
